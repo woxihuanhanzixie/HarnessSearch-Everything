@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "HarnessSearch": {
+      "command": "C:/path/to/HarnessSearch/.venv/Scripts/python.exe",
+      "args": ["-X", "utf8", "C:/path/to/HarnessSearch/scripts/harnesssearch.py", "serve"]
+    }
+  },
+  "_说明": "只复制 mcpServers 到客户端，并替换绝对路径。recall 用法：{\"groups\":[[\"蓝莓\"]]}；先按会话出处核实现址，无会话命中才查文件索引。"
+}

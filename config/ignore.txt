@@ -1,0 +1,34 @@
+# 相对于每个收录根目录。以 / 开头表示根下的位置，目录末尾加 /。
+# D 盘的软件、系统和虚拟环境目录；按实际需要编辑。
+/Anaconda/
+/msys64/
+/Program Files/
+/Program Files (x86)/
+/ProgramData/
+/System Volume Information/
+/$RECYCLE.BIN/
+/Config.Msi/
+/Xilinx/
+/SOFTWARE/
+/WSL/
+/Keil/
+/CubeIDE/
+/CMake/
+.git/
+.venv/
+.conda/
+site-packages/
+.conda_pkgs/
+# 这两个实际目录保存随项目打包的第三方 Python 环境，保留相邻的业务源码。
+**/FireRedASR2S/rvc_runtime_space/pydeps/
+**/OpenVoice/_vendor/
+venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.gradle/
+target/
+CMakeFiles/
+~$*
+
