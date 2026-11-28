@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Yes, [switch]$NoMcp)
+param([switch]$Yes, [switch]$NoMcp, [switch]$RecallRule)
 
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
@@ -17,6 +17,7 @@ try {
     $initArgs = @('init')
     if ($Yes) { $initArgs += '--yes' }
     if ($NoMcp) { $initArgs += '--no-mcp' }
+    if ($RecallRule) { $initArgs += '--recall-rule' }
     & (Join-Path $PSScriptRoot '.venv\Scripts\harnesssearch.exe') @initArgs
     if ($LASTEXITCODE -ne 0) { throw 'HarnessSearch init failed.' }
 } finally {

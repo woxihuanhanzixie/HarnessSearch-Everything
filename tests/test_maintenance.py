@@ -283,7 +283,15 @@ class MaintenanceTests(unittest.TestCase):
         self.assertIn(original, [p.read_bytes() for p in path.parent.glob('*.bak')])
         self.assertEqual(tomllib.loads(path.read_text('utf8'))['custom'], {'key':'keep'})
         self.assertEqual(config.load_settings().sessions.exclude_cwds, ('*/author-added',))
-        cli('init', '--yes', '--task', '--task-time', '04:20')
+        guides = [*(h/'AGENTS.md' for h in homes), profile/'.claude/CLAUDE.md', custom_claude/'CLAUDE.md']
+        self.assertFalse(any(p.exists() for p in guides))
+        guides[0].write_text('保留账户原有约定。', encoding='utf-8-sig')
+        original_guide = guides[0].read_bytes()
+        cli('init', '--yes', '--recall-rule')
+        cli('init', '--yes', '--recall-rule', '--task', '--task-time', '04:20')
+        self.assertTrue(guides[0].read_bytes().startswith(original_guide))
+        for guide in guides:
+            self.assertEqual(guide.read_text('utf-8-sig').count(admin.CONVENTION), 1)
         self.assertEqual(sum('add' in cmd for cmd in calls), 4)
         report = json.loads(cli('doctor'))
         self.assertEqual((len(report['clients']), report['retention_days'], report['scheduled_task']), (6,17,True))

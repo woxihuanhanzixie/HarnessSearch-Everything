@@ -216,11 +216,15 @@ def init(args):
             elif args.yes or confirm(f'为 {c.kind} {c.home} 注册 MCP？', True):
                 checked(c.command(True), c.env())
                 print(f'{c.home} 已注册 harnesssearch。')
-            if not args.yes and confirm(f'在 {c.home} 追加全局调用约定？'):
+            else:
+                continue
+            if args.recall_rule or (not args.yes and confirm(f'为 {c.home} 启用历史工作查询？这会追加全局调用约定。')):
                 guide = c.home / ('AGENTS.md' if c.kind == 'codex' else 'CLAUDE.md')
-                if not guide.exists() or CONVENTION not in guide.read_text('utf-8-sig'):
-                    with guide.open('a', encoding='utf8') as stream:
-                        print('\n'+CONVENTION, file=stream)
+                with snapshot_lock(c.home, True, 'harnesssearch-rule.lock'):
+                    if not guide.exists() or CONVENTION not in guide.read_text('utf-8-sig'):
+                        with guide.open('a', encoding='utf8') as stream:
+                            print('\n'+CONVENTION, file=stream)
+                print(f'历史工作查询约定已配置：{guide}')
         except (ValueError, OSError, subprocess.TimeoutExpired) as error:
             errors.append(f'{c.home}：{error}')
     if not args.no_task and (args.task or (not args.yes and confirm(f'每天 {when} 创建维护任务？'))):

@@ -4,9 +4,17 @@
 
 假设你在做一个网店。昨天，你在 Claude Code 里说：“有人连续点两次付款，系统就会重复下单。帮我给这个情况补个测试。”今天你换到 Codex，想接着改，只记得这个问题，忘了测试文件叫什么。
 
-> 昨天说的“重复下单”，当时改的是哪个测试文件？用 HarnessSearch 帮我找回来。
+> 昨天说的“重复下单”，当时改的是哪个测试文件？
 
-Codex 可以调用 HarnessSearch 的 `recall`，用“重复下单”找到昨天那句原话，再查同一会话当时操作过的文件。在这个例子里，即使测试文件叫 `tests/test_checkout.py`，文件名里没有“重复下单”，也能沿着那次对话找到它。结果会给出原话摘录、日志出处和文件的当前路径，方便你在新窗口接着做。
+启用全局调用约定后，Codex 会收到一条指令：用户提到以前做过的工作、又没给文件路径时，先调用 `recall` 核对出处。你只管描述问题。在这个例子里，助手用“重复下单”查到昨天的原话，再沿着那次会话的文件操作找到 `tests/test_checkout.py`。即使文件名里没有“重复下单”，也有日志出处可以核对。
+
+## 让你的 agent 安装
+
+在准备使用的 Windows 电脑上，把仓库链接和这句话发给你的编程助手即可：
+
+> 帮我安装 https://github.com/woxihuanhanzixie/HarnessSearch-Everything ，接入我用的编程客户端。以后我问“上次改的是哪个文件”时，请主动查历史会话。安装后告诉我接入了哪些账户。
+
+**给执行安装的 agent**：按下一节下载源码。在项目目录运行 `.\install.ps1 -Yes -RecallRule`，会给**所有检测到的 Codex 和 Claude Code 账户**注册 MCP，并把调用约定追加到各账户的全局指令文件（Codex 的 `AGENTS.md`、Claude Code 的 `CLAUDE.md`）。如果用户只指定一个账户，使用交互式 `.\install.ps1`，只给目标账户启用注册和约定。已有安装可以直接重新运行 `init`。最后在新会话里用一句真实的历史问题验收，核对助手是否调用了 `recall`，以及返回的出处是否对应那次工作。
 
 ## 在 Windows 上下载安装
 
@@ -26,7 +34,7 @@ cd HarnessSearch-Everything
 
 1. **核对日志来源。** 向导会列出本机检测到的 Codex、Claude Code 和 agy 日志目录，包括识别到的 Codex 多账户目录。要找回哪个窗口的工作，就要能读到那个窗口留下的日志。
 2. **选择要搜的文件目录。** 如果项目都放在 `D:\Projects`，输入 `+D:\Projects` 并按回车即可添加；请换成自己电脑上实际存在的目录。会话日志用于找“当时提过什么”，这里选的目录用于搜文件内容、核对移动后的路径。只想先试会话检索，可以在最后询问是否全量构建文件索引时选 `n`。
-3. **选择在哪个客户端使用。** 在“注册 MCP？”提示中，为要发起查询的 Codex 账户或 Claude Code 选 `y`。MCP 是客户端调用本机工具的接口。agy 可以作为日志来源。全局调用约定和每日维护任务均可先用默认选项跳过。
+3. **选择在哪个客户端使用。** 在“注册 MCP？”提示中，为要发起查询的 Codex 账户或 Claude Code 选 `y`。随后在“启用历史工作查询？”提示中再选 `y`，让助手以后能根据你的提问主动调用工具。MCP 是客户端调用本机工具的接口。agy 可以作为日志来源，每日维护任务按需启用。
 
 只想用命令行或先看演示，可以运行 `.\install.ps1 -NoMcp` 跳过客户端注册。以后在安装目录运行 `.\.venv\Scripts\harnesssearch.exe init`，就能重新打开向导。
 
@@ -131,7 +139,7 @@ CLI 的 `recall`、`status` 以及 MCP 的 `recall`、`index_status` 会先检�
 
 | 子命令 | 用途 |
 | --- | --- |
-| `init [--roots 目录 …] [--yes] [--no-mcp] [--no-task] [--no-build]` | 配置客户端与收录根。已有配置中的根会保留，交互时可用 `-目录` 移除。 |
+| `init [--roots 目录 …] [--yes] [--recall-rule 或 --no-mcp] [--no-task] [--no-build]` | 配置客户端与收录根。`--recall-rule` 为已注册或此次成功注册的账户追加全局调用约定。已有配置中的根会保留，交互时可用 `-目录` 移除。 |
 | `doctor` / `maintain` / `uninstall [--purge]` | 查看诊断、运行一次维护、卸载注册与任务。 |
 | `build [--incremental] [--root 目录]` | 默认全量构建。增量模式扫描收录根，按路径、大小、修改时间与文件身份判断变化，在同一事务中更新。 |
 | `search --group 词 [备选词 …]` | 按文件线索检索；可重复 `--group`，按语言、目录、文件名、扩展名过滤，用 `--cursor` 原样传回下一页游标。 |
@@ -148,8 +156,8 @@ CLI 的 `recall`、`status` 以及 MCP 的 `recall`、`index_status` 会先检�
 - `maintain` 增量刷新会话、按保留期修剪轮次、更新文件索引，并把一行结果写入数据目录的 `maintain.log`。`recall_calls.jsonl` 与 `maintain.log` 各自在超过 5 MiB 后轮换，各保留三份备份。
 - 保留期从每轮对话的 UTC 时间算起，默认 90 天，可在配置顶层设置 `retention_days`。源日志消失后，保留期内已提取的轮次仍可召回。结果中的 `source_missing_since` 是首次发现缺失的时间，原行号仍显示，并注明“源日志已删除，所列原行号不可回查”。邻轮操作的出处另有 `file_turn_source_missing` 标记。
 - 源日志仍在磁盘上时，超期轮次同样会从快照修剪。每份日志保存修剪水位，后续重新解析或延长保留期也不会恢复水位以内的轮次。升级前已从快照消失、原日志也已删除的内容无法补回。
-- 确认需要每日运行时，可在向导中选择创建任务，或显式运行 `init --task --task-time 03:00`。任务名为 `HarnessSearch-Maintain`。单独使用 `--yes` 会同意注册检测到的账户，并在尚无文件索引时首次构建，计划任务与全局约定仍需另行选择。
-- `uninstall` 注销检测到的账户中的 HarnessSearch MCP 并移除维护任务，默认保留索引和日志。`uninstall --purge` 在两次确认后删除整个数据目录，包括其中自行保存的其他文件。
+- 确认需要每日运行时，可在向导中选择创建任务，或显式运行 `init --task --task-time 03:00`。任务名为 `HarnessSearch-Maintain`。单独使用 `--yes` 会同意注册检测到的账户，并在尚无文件索引时首次构建。无人值守安装时，另加 `--recall-rule` 启用全局调用约定。
+- `uninstall` 注销检测到的账户中的 HarnessSearch MCP 并移除维护任务，默认保留索引和日志。启用过全局调用约定的账户，可以在对应的 `AGENTS.md` 或 `CLAUDE.md` 中删除含“先调用 HarnessSearch 的 recall 核对出处”的那一行。`uninstall --purge` 在两次确认后删除整个数据目录，包括其中自行保存的其他文件。
 
 </details>
 
