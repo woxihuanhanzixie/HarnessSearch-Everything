@@ -1,16 +1,149 @@
 # HarnessSearch 2.2.1
 
-用记得的文件名、正文或上次的原话，在本机跨目录找回文件，并核对历史路径现在指向哪里。
+**换了窗口，也能凭上次说过的一句话，找回当时处理的文件。** HarnessSearch 给同一台 Windows 电脑上的 AI 编程会话建立本地索引。你可以在 Codex 里查询之前在 Claude Code 里做过的工作，也可以反过来查。
 
-## Windows 三步上手
+比如，你昨天在 Claude Code 里说过“这轮点云配准消融实验关闭法向量约束”，随后让它改了一份配置。今天你打开 Codex，想重跑这组实验，却忘了配置文件的名字。
 
-1. **安装。** 准备 Python 3.11 或更高版本，在项目目录的 PowerShell 运行 `.\install.ps1`。脚本创建或复用 `.venv`、安装依赖，然后自动进入下一步。
-2. **完成 init 向导。** 核对检测到的 Codex 账户、Claude Code 和 agy 日志目录，选择文件收录根，再逐个决定是否注册 MCP。默认建议用户目录下已有的 Documents、Desktop、Downloads；重定向到其他位置的目录可用 `+目录` 添加。已注册的账户会跳过。全局调用约定与每日计划任务都默认关闭。末尾可选择立即构建文件索引。以后单独打开向导可运行 `.\.venv\Scripts\harnesssearch.exe init`。
-3. **在客户端里直接问。** 重新打开已注册的 Claude Code 或 Codex，例如问“上次整理蓝莓航线时，我改的是哪个文件？”首次会话查询会建立本地快照，结果给出当时的出处与文件现址。
+> 用 HarnessSearch 帮我找一下，昨天做“关闭法向量约束”那组实验时，改的是哪份配置？把当时的原话和文件现在的位置给我。
 
-运行 `.\install.ps1 -Yes` 会将 MCP 注册到检测到的所有 Codex 账户与 Claude Code。计划任务与全局约定仍默认关闭。加 `-NoMcp` 可跳过注册。
+`recall` 用你说过的词在本机定位历史对话，再查同一会话中这轮和相邻几轮的文件操作。找到相关文件时，你能看到原话摘录、来源客户端、日志行号和文件当前的路径状态。会话索引收录用户发言和日志中可识别的文件操作。
 
-已在使用旧版？请参阅[从旧版升级](docs/从旧版升级.md)。
+## 在 Windows 上下载安装
+
+准备 Python 3.11 或更高版本，在 PowerShell 里用 `python --version` 确认版本。如果要在对话窗口里调用工具，先安装 Codex CLI 或 Claude Code，并确认对应的 `codex` 或 `claude` 命令能在 PowerShell 中运行。
+
+**用 Git 下载**，在希望存放项目的位置执行：
+
+```powershell
+git clone https://github.com/woxihuanhanzixie/HarnessSearch-Everything.git
+cd HarnessSearch-Everything
+.\install.ps1
+```
+
+**用 ZIP 下载**，在本页点 **Code → Download ZIP**，解压到准备长期存放的目录，在含有 `install.ps1` 的文件夹中打开 PowerShell，运行 `.\install.ps1`。安装后保留这个目录，客户端会按注册时的路径启动工具。
+
+脚本会建立项目自己的 Python 环境、安装依赖，然后打开配置向导：
+
+1. **核对日志来源。** 向导会列出本机检测到的 Codex、Claude Code 和 agy 日志目录，包括识别到的 Codex 多账户目录。要找回哪个窗口的工作，就要能读到那个窗口留下的日志。
+2. **选择要搜的文件目录。** 例如输入 `+D:\Research` 添加一个实际存在的科研目录，按回车确认。会话日志用于找“当时提过什么”，这里选的目录用于搜文件内容、核对移动后的路径。只想先试会话检索，可以在最后询问是否全量构建文件索引时选 `n`。
+3. **选择在哪个客户端使用。** 在“注册 MCP？”提示中，为要发起查询的 Codex 账户或 Claude Code 选 `y`。MCP 是客户端调用本机工具的接口。agy 可以作为日志来源。全局调用约定和每日维护任务均可先用默认选项跳过。
+
+只想用命令行或先看演示，可以运行 `.\install.ps1 -NoMcp` 跳过客户端注册。以后在安装目录运行 `.\.venv\Scripts\harnesssearch.exe init`，就能重新打开向导。
+
+## 第一次运行
+
+**在对话窗口里用。** 重新打开刚注册的客户端，在平常的项目里开一个新对话，像上面的科研例子一样提问，并把引号里的词换成自己说过的原话。客户端会启动 HarnessSearch；首次查询默认自动建立会话快照。项目开发中也可以这样用：
+
+> 上周排查“重复提交订单”时，我让你补过一个回归测试。用 HarnessSearch 找一下，当时改的是哪个测试文件？
+
+**在 PowerShell 里用。** 在安装目录执行下面的命令，可以直接查自己在 Claude Code 里提过的“法向量约束”。去掉 `--harness claude` 即可跨已配置的客户端查询。
+
+```powershell
+.\.venv\Scripts\harnesssearch.exe recall --group "法向量约束" --harness claude --k 3
+```
+
+例如，用虚构实验日志验证上面的命令时，结果指向 `registration/ablation.yaml`，状态为 `exists`，出处是 Claude Code 日志 `experiment.jsonl` 第 1 行，当时的原话是“这轮点云配准消融实验关闭法向量约束。”你的结果取决于自己电脑上的记录。
+
+结果来自会话（`source=sessions`）时，可以用 `excerpt`、`log` 和 `line` 核对原话和出处，用 `path` 和 `status` 核对文件现址。结果来自文件索引（`source=file_index`）时，列出的文件只是候选。空列表表示没有找到匹配的文件。
+
+**还没有自己的历史记录？** 安装后可先跑随仓库提供的演示。脚本在临时目录读取两份虚构日志，输出命中的文件和来源行号。
+
+```powershell
+.\scripts\demo.ps1
+```
+
+想逐步查看演示用的配置和输入，可以对照[虚构日志演示（手动版）](docs/虚构日志演示（手动版）.md)。
+
+## 索引存在哪里？
+
+按上面的 Git 或 ZIP 方式安装，索引默认在**安装目录下的 `data` 文件夹**。从另一个项目或客户端发起查询，也会使用同一个数据目录。
+
+| 默认文件 | 里面有什么 | 何时生成 |
+| --- | --- | --- |
+| `data/sessions.json` | 会话快照，含用户原话、文件路径、客户端和日志出处 | 首次查询或手动刷新会话时 |
+| `data/index.sqlite3` | 文件索引，含所选目录中的文件名、正文检索词和文件身份信息 | 向导建文件索引，或运行 `build` 时 |
+| `data/recall_calls.jsonl` | MCP 工具收到的调用参数和处理记录 | 客户端调用 MCP 工具时 |
+| `data/maintain.log` | 自动或手动维护的执行记录 | 运行 `maintain` 时 |
+
+**查看自己电脑上的实际路径**，在安装目录运行：
+
+```powershell
+.\.venv\Scripts\harnesssearch.exe doctor
+```
+
+输出中的 `data` 是数据目录，`config` 是本机配置文件，`clients` 列出识别到的客户端及注册情况。源码安装的配置默认在 `config/settings.local.toml`。普通 Python 包安装的默认数据目录为 `%LOCALAPPDATA%\HarnessSearch`，配置在 `%APPDATA%\HarnessSearch\settings.toml`。如需自定义索引位置，在启动客户端和命令行前为两者设置相同的 `HARNESSSEARCH_DATA` 绝对路径。
+
+原始会话日志按只读方式访问。快照和调用记录可能含对话原文、查询词和本机路径，请将数据目录和本机配置留在自己的电脑上。通过 MCP 查询时，命中的摘录和路径会返回给发起查询的客户端。
+
+## 日常使用
+
+以下命令在安装目录运行。先在 PowerShell 中设置 `$hs = '.\.venv\Scripts\harnesssearch.exe'`。
+
+| 想做什么 | 命令 |
+| --- | --- |
+| 检查客户端注册和数据目录 | `& $hs doctor` |
+| 查看文件和会话的收录情况 | `& $hs status` |
+| 修改收录范围或注册另一个账户 | `& $hs init` |
+| 立即刷新会话快照 | `& $hs sessions-build` |
+| 为配置的目录建立或更新文件索引 | `& $hs build --incremental` |
+| 在文件内容中查项目关键词 | `& $hs search --group "重复提交订单"` |
+| 一次刷新会话和文件，并按保留期维护 | `& $hs maintain` |
+| 注销工具并移除维护任务，保留本地数据 | `& $hs uninstall` |
+
+客户端里看不到工具时，先用 `doctor` 检查**当前账户**的注册情况。需要补注册时运行 `init`，然后重新打开客户端。能调用工具但找不到记录时，用 `status` 核对日志覆盖范围和跳过的来源，再用当时说过的具体词重试。默认会话保留期为 90 天，Windows 用户临时目录中的文件操作默认会被过滤。
+
+升级已有安装可参阅[从旧版升级](docs/从旧版升级.md)。
+
+## 工具与实现参考
+
+<details>
+<summary>MCP 参数、返回字段和刷新规则</summary>
+
+`recall` 查历史会话，`search_files` 查文件索引，`index_status` 查看覆盖范围，`add_tag` 为已核实的文件添加用途标签。查询示例
+
+```json
+{"groups":[["消融","ablation"],["法向量"]],"mode":"all"}
+```
+
+同一组中的词互为备选。此例要求同时命中第一组中的一个词和第二组的“法向量”。默认模式 `any` 按命中组数优先排序。会话结果数 `k` 和文件分页大小 `page_size` 均为 1–100。
+
+向导会按客户端的原生格式注册。对于使用 `mcpServers` JSON 配置的客户端，手动配置可参考 [MCP 配置示例](config/mcp.example.json)，将 Python 解释器和启动脚本改为本机绝对路径。
+
+## 会话刷新与结果字段
+
+CLI 的 `recall`、`status` 以及 MCP 的 `recall`、`index_status` 会先检查本地日志。首次调用自动建会话快照。同一服务进程默认每 5 秒最多检查一次。日志追加时从最后一个完整换行处续读，截短或替换时重新解析该日志。`sessions-build` 可以立即手动刷新。文件内容索引仍由 `build` 单独维护。
+
+| 返回字段 | 如何使用 |
+| --- | --- |
+| `refresh` | `refreshed=true` 表示完成了检查。`changed_logs`、`added_turns`、`elapsed_ms` 分别给出变动日志数、此次解析加入的轮次数和快照刷新耗时。无变化时前两项为 0。跳过检查时 `reason` 为 `throttled`、`locked` 或 `disabled`。 |
+| `source=given_path` | 线索中给出了已存在的绝对文件路径。返回 `status=exists` 和原路径，可直接读取。含空格的路径可单独作为一条线索，嵌在句中时可加引号。 |
+| `ambiguous`、`ambiguity` | 前 k 个候选中，命中线索组数相同、同名且有不同可核实现址时，返回这些候选的路径、目录、时间和摘录。会话时间取命中轮次，文件回退时间取索引中的修改时间，摘录取命中位置。 |
+| `advice` | 按结果提示直接读文件、列出同名候选向用户确认，或在无线索时用常规工具作答。 |
+
+在 `[sessions]` 下可设置 `refresh_interval_sec = 5` 和 `auto_refresh = false`。也可在启动服务前设置 `$env:HARNESSSEARCH_AUTO_REFRESH = '0'`，冻结期间查询已有快照。恢复自动刷新时将环境值改回 `'1'` 并启用配置。运行中的服务需要重启以取得新的启动环境。排除模式会匹配工作目录及其上级目录，大小写和斜杠统一处理。
+
+</details>
+
+<details>
+<summary>完整命令、自动维护与历史保留</summary>
+
+## 命令参考
+
+以下均接在 `python -X utf8 scripts/harnesssearch.py` 后，`python` 指项目虚拟环境的解释器。
+
+| 子命令 | 用途 |
+| --- | --- |
+| `init [--roots 目录 …] [--yes] [--no-mcp] [--no-task] [--no-build]` | 配置客户端与收录根。已有配置中的根会保留，交互时可用 `-目录` 移除。 |
+| `doctor` / `maintain` / `uninstall [--purge]` | 查看诊断、运行一次维护、卸载注册与任务。 |
+| `build [--incremental] [--root 目录]` | 默认全量构建。增量模式扫描收录根，按路径、大小、修改时间与文件身份判断变化，在同一事务中更新。 |
+| `search --group 词 [备选词 …]` | 按文件线索检索；可重复 `--group`，按语言、目录、文件名、扩展名过滤，用 `--cursor` 原样传回下一页游标。 |
+| `status` | 查看文件索引与会话快照的覆盖情况、构建时间、坏行和跳过的来源。旧会话快照未记录的跳过目录显示为 `null`，`currently_missing_sources` 单列当前缺失的配置目录。 |
+| `tag 绝对路径 用途` | 将标签绑定到已核实的文件身份。 |
+| `pending-tags` | 列出需要重新核实的旧版路径标签。 |
+| `retry-errors` | 只重试文件索引中正文提取失败的记录。 |
+| `sessions-build` | 手动增量构建会话快照；不要求先构建文件索引。 |
+| `recall --group 词 [--k 5]` | 查当时的原话及邻轮文件，可用 `--mode any/all`、`--harness codex/claude/agy`、`--since`、`--until`。日期或 ISO 时间按 UTC 归一化，区间两端都包含。 |
+| `serve` | 启动 MCP stdio 服务，由客户端管理进程。 |
 
 ### 自动维护与历史保留
 
@@ -19,6 +152,11 @@
 - 源日志仍在磁盘上时，超期轮次同样会从快照修剪。每份日志保存修剪水位，后续重新解析或延长保留期也不会恢复水位以内的轮次。升级前已从快照消失、原日志也已删除的内容无法补回。
 - 确认需要每日运行时，可在向导中选择创建任务，或显式运行 `init --task --task-time 03:00`。任务名为 `HarnessSearch-Maintain`。单独使用 `--yes` 会同意注册检测到的账户，并在尚无文件索引时首次构建，计划任务与全局约定仍需另行选择。
 - `uninstall` 注销检测到的账户中的 HarnessSearch MCP 并移除维护任务，默认保留索引和日志。`uninstall --purge` 在两次确认后删除整个数据目录，包括其中自行保存的其他文件。
+
+</details>
+
+<details>
+<summary>项目结构、测试与实验复现</summary>
 
 ## 项目结构
 
@@ -43,61 +181,6 @@ evaluation/                  基准记录、历史实验、relay/ 手动多客�
 docs/                        初版设计及文件索引实测记录
 ```
 
-## 用虚构日志体验 recall
-
-准备好项目虚拟环境和依赖后，在项目根目录运行：
-
-```powershell
-.\scripts\demo.ps1
-```
-
-脚本在新建的临时目录中查询两份虚构日志，显示自动刷新的日志数、轮次数，以及命中的文件和出处。分步命令见[虚构日志演示（手动版）](docs/虚构日志演示（手动版）.md)。
-
-仓库和可编辑安装使用 `config/settings.local.toml` 与项目下的 `data/`。普通安装包使用 `%APPDATA%\HarnessSearch\settings.toml` 和 `%LOCALAPPDATA%\HarnessSearch`。两种方式都接受 `HARNESSSEARCH_DATA` 覆盖数据位置。本机设置按项覆盖通用配置；相对收录根在仓库中相对于项目根，在普通安装包中相对于配置所在目录。向导同时识别 `CODEX_HOME`、`CLAUDE_CONFIG_DIR` 及用户目录下的 `.codex-profiles\*\codex-home`。
-
-## 接入 MCP
-
-把 `config/mcp.example.json` 的 `mcpServers` 段加入客户端配置，把两个路径换成自己的绝对路径，然后重启服务。客户端启动同一个进程，也须使用预期的数据目录。
-
-```json
-{"mcpServers":{"HarnessSearch":{"command":"C:/path/to/HarnessSearch/.venv/Scripts/python.exe","args":["-X","utf8","C:/path/to/HarnessSearch/scripts/harnesssearch.py","serve"]}}}
-```
-
-给 `AGENTS.md` / `CLAUDE.md` 的一句约定：**用户指代过去的工作、又不知道路径时，用 `recall` 核对出处和现址。已给出现存路径就直接读文件。**
-
-`recall` 和 `search_files` 最小参数都是 `{"groups":[["叶子"]]}`。单词也可写成字符串；`["负数","叶子"]` 是两组，默认 `any` 按命中组数优先排序。组内才是备选写法，例如 `{"groups":[["负数","neg"],["叶子","leaf"]],"mode":"all"}` 要求两组都命中。`k`（会话）和 `page_size`（文件）接受整数或整数字符串，限制为 1–100。另有 `index_status` 查看覆盖情况、`add_tag` 为已确认的文件补用途标签。
-
-## 会话刷新与结果字段
-
-CLI 的 `recall`、`status` 以及 MCP 的 `recall`、`index_status` 会先检查本地日志。首次调用自动建会话快照。同一服务进程默认每 5 秒最多检查一次。日志追加时从最后一个完整换行处续读，截短或替换时重新解析该日志。`sessions-build` 可以立即手动刷新。文件内容索引仍由 `build` 单独维护。
-
-| 返回字段 | 如何使用 |
-| --- | --- |
-| `refresh` | `refreshed=true` 表示完成了检查。`changed_logs`、`added_turns`、`elapsed_ms` 分别给出变动日志数、此次解析加入的轮次数和快照刷新耗时。无变化时前两项为 0。跳过检查时 `reason` 为 `throttled`、`locked` 或 `disabled`。 |
-| `source=given_path` | 线索中给出了已存在的绝对文件路径。返回 `status=exists` 和原路径，可直接读取。含空格的路径可单独作为一条线索，嵌在句中时可加引号。 |
-| `ambiguous`、`ambiguity` | 前 k 个候选中，命中线索组数相同、同名且有不同可核实现址时，返回这些候选的路径、目录、时间和摘录。会话时间取命中轮次，文件回退时间取索引中的修改时间，摘录取命中位置。 |
-| `advice` | 按结果提示直接读文件、列出同名候选向用户确认，或在无线索时用常规工具作答。 |
-
-在 `[sessions]` 下可设置 `refresh_interval_sec = 5` 和 `auto_refresh = false`。也可在启动服务前设置 `$env:HARNESSSEARCH_AUTO_REFRESH = '0'`，冻结期间查询已有快照。恢复自动刷新时将环境值改回 `'1'` 并启用配置。运行中的服务需要重启以取得新的启动环境。排除模式会匹配工作目录及其上级目录，大小写和斜杠统一处理。
-
-## 命令参考
-
-以下均接在 `python -X utf8 scripts/harnesssearch.py` 后，`python` 指项目虚拟环境的解释器。
-
-| 子命令 | 用途 |
-| --- | --- |
-| `init [--roots 目录 …] [--yes] [--no-mcp] [--no-task] [--no-build]` | 配置客户端与收录根。已有配置中的根会保留，交互时可用 `-目录` 移除。 |
-| `doctor` / `maintain` / `uninstall [--purge]` | 查看诊断、运行一次维护、卸载注册与任务。 |
-| `build [--incremental] [--root 目录]` | 默认全量构建。增量模式扫描收录根，按路径、大小、修改时间与文件身份判断变化，在同一事务中更新。 |
-| `search --group 词 [备选词 …]` | 按文件线索检索；可重复 `--group`，按语言、目录、文件名、扩展名过滤，用 `--cursor` 原样传回下一页游标。 |
-| `status` | 查看文件索引与会话快照的覆盖情况、构建时间、坏行和跳过的来源。旧会话快照未记录的跳过目录显示为 `null`，`currently_missing_sources` 单列当前缺失的配置目录。 |
-| `tag 绝对路径 用途` | 将标签绑定到已核实的文件身份。 |
-| `pending-tags` | 列出需要重新核实的旧版路径标签。 |
-| `retry-errors` | 只重试文件索引中正文提取失败的记录。 |
-| `sessions-build` | 手动增量构建会话快照；不要求先构建文件索引。 |
-| `recall --group 词 [--k 5]` | 查当时的原话及邻轮文件，可用 `--mode any/all`、`--harness codex/claude/agy`、`--since`、`--until`。日期或 ISO 时间按 UTC 归一化，区间两端都包含。 |
-| `serve` | 启动 MCP stdio 服务，由客户端管理进程。 |
-
 ## 测试与基准
 
 下表均从项目根目录运行。PowerShell 可先设 `$py = './.venv/Scripts/python.exe'`。
@@ -111,7 +194,6 @@ CLI 的 `recall`、`status` 以及 MCP 的 `recall`、`index_status` 会先检�
 
 历史文件基准和正式文件索引覆盖情况见[文件索引实测](docs/文件索引实测.md)。`evaluation/relay/relay_smoke.py` 是手动验收脚本，不是单测：具备三个已配置客户端并明确允许真实模型调用后才运行 `& $py -X utf8 evaluation/relay/relay_smoke.py`；凭据和历史样本不随仓库提供，结果目录由脚本打印。
 
-`evaluation/cross_session/` 内的脚本是转向前的原型实验记录，不是现行服务入口。[跨工作区测评](evaluation/session_study/方案与结果.md)保留另一项历史实验；其 `run.py --output 新目录` 依赖原实验材料和客户端，不属于快速开始或合成基准。
 
 ### 自动刷新基准
 
@@ -140,13 +222,20 @@ $offline = Join-Path ([IO.Path]::GetTempPath()) 'hs-formal-offline'
 
 正式运行需要准备自己的材料与题集、现有文件索引、实验专用 Codex 账户及客户端。环境变量 `HS_FORMAL_CODEX_RESOLVER`、`HS_FORMAL_CODEX_HOME`、`HS_FORMAL_CLAUDE_EXE` 对应 `evaluation/formal/local.toml` 顶层的 `codex_resolver`、`codex_home`、`claude_exe`，环境变量优先。Claude 默认从 PATH 查找。C 组的 Codex 协议会临时向实验账户的全局指令文件注入约定，再按备份恢复。正式冻结阶段在新实验目录按排除规则构建会话快照、复制文件索引并记录版本与哈希。B/C 的 recall 服务显式关闭自动刷新。
 
-## 隐私与提交注意
+</details>
 
-默认启用自动刷新，首次查询就可能在本地数据目录写入会话快照。日志目录只读。`data/` 中的 `sessions.json` 含用户原话、路径和出处；`recall_calls.jsonl` 含 MCP 调用的原始参数和错误信息，可用 `HARNESSSEARCH_CALL_LOG` 指定独立日志路径；SQLite 库也含本机资料。**不要提交、打包或分享这些文件**，使用 `HARNESSSEARCH_DATA` 时对新目录同样处理。`config/settings.local.toml` 仅供本机使用。共享验收材料时用虚构样本。
+<details>
+<summary>已知限制</summary>
 
 ## 限制与未来工作
 
 - 会话日志有变化时，仍需把整份 JSON 快照写到临时文件并原子替换。新进程首次查询需要加载快照。刷新基准只反映本机合成负载。
-- `source=sessions` 用 `log`、`line` 核对命中原话；`file_turn_line` 与 `offset` 区分同轮和邻轮操作。agy 的 `user_turns` 只能证明用户说过什么，不能证明已执行。无会话命中才回退文件索引；回退结果不证明历史使用。
+- `source=sessions` 用 `log`、`line` 核对命中原话；`file_turn_line` 与 `offset` 区分同轮和邻轮操作。agy 的 `user_turns` 只能证明用户说过什么，不能证明已执行。文件索引回退只提供候选文件，历史使用情况要以会话证据为准。
 - `exists` 是当前可核实的路径；`moved` 要看 `basis`（同卷身份一致或仅唯一同名推定）；`missing` 不给现址。扫描 PDF 无文字层时靠文件名、目录或标签找；没有可靠文件身份时不能安全绑定标签。
 - 调用日志记录到达服务并完成处理的请求；没有记录不能区分模型未发起、客户端先行拒绝或服务中断。合成基准测检索，不测模型是否会主动调用，也不代表端到端收益。
+
+</details>
+
+## 许可证
+
+[MIT License](LICENSE)。
