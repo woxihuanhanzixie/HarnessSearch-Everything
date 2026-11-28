@@ -234,6 +234,7 @@ class MaintenanceTests(unittest.TestCase):
             folder.mkdir()
             (folder/'part.jsonl').write_text('{"type":"session_meta","payload":{"id":"same-session"}}\n', 'utf8')
         self.enterContext(patch.object(config, 'HOME', project))
+        self.enterContext(patch.object(admin.shutil, 'which', return_value='agy.exe'))
         self.enterContext(patch.dict(os.environ, USERPROFILE=str(profile), CODEX_HOME=str(homes[-1]),
                                     CLAUDE_CONFIG_DIR=str(custom_claude), HARNESSSEARCH_DATA=str(data)))
         path = config.settings_path()
@@ -263,6 +264,10 @@ class MaintenanceTests(unittest.TestCase):
                     h = Path(env['CODEX_HOME'])
                     self.assertIn(h, homes)
                     (h/'config.toml').write_text('[mcp_servers.harnesssearch]' if add else '', 'utf8')
+                elif args[0] == 'agy':
+                    where = profile/'.gemini/config'
+                    where.mkdir(exist_ok=True)
+                    (where/'mcp_config.json').write_text(json.dumps(dict(mcpServers={'harnesssearch': {}} if add else {})), 'utf8')
                 else:
                     self.assertIn('--scope', args)
                     where = Path(env.get('CLAUDE_CONFIG_DIR', profile))
@@ -276,14 +281,17 @@ class MaintenanceTests(unittest.TestCase):
                 code = main(list(args))
             self.assertIn(code, (None,0))
             return output.getvalue()
-        cli('init', '--yes', '--roots', str(self.root))
+        cli('init', '--yes', '--client', 'agy', '--roots', str(self.root))
+        self.assertEqual([cmd[0] for cmd in calls if 'add' in cmd], ['agy'])
+        cli('init', '--yes')
         self.assertFalse(task)
-        self.assertEqual(sum('add' in cmd for cmd in calls), 4)
+        self.assertEqual(sum('add' in cmd for cmd in calls), 5)
         self.assertTrue((data/'index.sqlite3').is_file())
         self.assertIn(original, [p.read_bytes() for p in path.parent.glob('*.bak')])
         self.assertEqual(tomllib.loads(path.read_text('utf8'))['custom'], {'key':'keep'})
         self.assertEqual(config.load_settings().sessions.exclude_cwds, ('*/author-added',))
-        guides = [*(h/'AGENTS.md' for h in homes), profile/'.claude/CLAUDE.md', custom_claude/'CLAUDE.md']
+        guides = [*(h/'AGENTS.md' for h in homes), profile/'.claude/CLAUDE.md', custom_claude/'CLAUDE.md',
+                  profile/'.gemini/GEMINI.md']
         self.assertFalse(any(p.exists() for p in guides))
         guides[0].write_text('保留账户原有约定。', encoding='utf-8-sig')
         original_guide = guides[0].read_bytes()
@@ -292,16 +300,16 @@ class MaintenanceTests(unittest.TestCase):
         self.assertTrue(guides[0].read_bytes().startswith(original_guide))
         for guide in guides:
             self.assertEqual(guide.read_text('utf-8-sig').count(admin.CONVENTION), 1)
-        self.assertEqual(sum('add' in cmd for cmd in calls), 4)
+        self.assertEqual(sum('add' in cmd for cmd in calls), 5)
         report = json.loads(cli('doctor'))
         self.assertEqual((len(report['clients']), report['retention_days'], report['scheduled_task']), (6,17,True))
         account = next(row for row in report['clients'] if row['home'] == str(homes[0]))
         self.assertEqual((account['sessions'], account['session_logs'], account['unidentified_logs']), (1,2,0))
-        self.assertTrue(all(row['mcp'] for row in report['clients'] if row['client']!='agy'))
+        self.assertTrue(all(row['mcp'] and row['recall_rule'] for row in report['clients']))
         line = cli('maintain').strip()
         self.assertEqual(json.loads(cli('doctor'))['last_maintain'], line)
         cli('uninstall')
-        self.assertEqual(sum('remove' in cmd for cmd in calls), 5)
+        self.assertEqual(sum('remove' in cmd for cmd in calls), 6)
         self.assertFalse(task)
         self.assertTrue((data/'index.sqlite3').is_file())
         with patch('builtins.input', side_effect=['y','cancel']):

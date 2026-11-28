@@ -35,6 +35,7 @@ def dispatch(argv=None):
     task.add_argument('--no-task', action='store_true')
     init.add_argument('--task-time', metavar='HH:MM')
     init.add_argument('--roots', nargs='+', type=Path)
+    init.add_argument('--client', choices=['codex', 'claude', 'agy'], help='只为这个客户端注册 MCP 和调用约定，仍可检索其他客户端的日志')
     init.add_argument('--no-build', action='store_true')
     actions.add_parser('doctor', help='只读诊断本机安装')
     actions.add_parser('maintain', help='刷新会话与文件索引并轮换日志')

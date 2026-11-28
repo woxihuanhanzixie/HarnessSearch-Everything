@@ -1,7 +1,9 @@
 [CmdletBinding()]
-param([switch]$Yes, [switch]$NoMcp, [switch]$RecallRule)
+param([switch]$Yes, [switch]$NoMcp, [switch]$RecallRule,
+      [ValidateSet('codex','claude','agy')][string]$Client, [string[]]$Roots)
 
 $ErrorActionPreference = 'Stop'
+$indexRoots = @(foreach ($dir in $Roots) { (Resolve-Path -LiteralPath $dir).Path })
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
@@ -18,6 +20,8 @@ try {
     if ($Yes) { $initArgs += '--yes' }
     if ($NoMcp) { $initArgs += '--no-mcp' }
     if ($RecallRule) { $initArgs += '--recall-rule' }
+    if ($Client) { $initArgs += '--client', $Client }
+    if ($indexRoots.Count) { $initArgs += '--roots'; $initArgs += $indexRoots }
     & (Join-Path $PSScriptRoot '.venv\Scripts\harnesssearch.exe') @initArgs
     if ($LASTEXITCODE -ne 0) { throw 'HarnessSearch init failed.' }
 } finally {

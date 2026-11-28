@@ -63,7 +63,10 @@ class Client:
     def sources(self):
         if self.kind == 'codex':
             return [self.home / 'sessions', self.home / 'archived_sessions']
-        return [self.home / 'projects'] if self.kind == 'claude' else [self.home]
+        return [self.home / ('projects' if self.kind == 'claude' else 'antigravity-cli/brain')]
+
+    def guide_path(self):
+        return self.home / {'codex': 'AGENTS.md', 'claude': 'CLAUDE.md', 'agy': 'GEMINI.md'}[self.kind]
 
     def registration(self):
         servers = {}
@@ -72,8 +75,11 @@ class Client:
             if path.is_file():
                 with path.open('rb') as stream:
                     servers = tomllib.load(stream).get('mcp_servers', {})
-        elif self.kind == 'claude':
-            path = (self.home.parent if self.home == Path.home()/'.claude' else self.home) / '.claude.json'
+        else:
+            if self.kind == 'agy':
+                path = self.home / 'config/mcp_config.json'
+            else:
+                path = (self.home.parent if self.home == Path.home()/'.claude' else self.home) / '.claude.json'
             if path.is_file():
                 servers = json.loads(path.read_text('utf-8-sig')).get('mcpServers', {})
         return next((name for name in servers if name.casefold() == 'harnesssearch'), None)
@@ -88,13 +94,16 @@ class Client:
 
 def clients():
     profile = Path.home()
-    paths = [('codex', profile/'.codex'), ('claude', profile/'.claude'),
-             ('agy', profile/'.gemini/antigravity-cli/brain')]
+    paths = [('codex', profile/'.codex'), ('claude', profile/'.claude')]
     for kind, var in [('codex', 'CODEX_HOME'), ('claude', 'CLAUDE_CONFIG_DIR')]:
         if os.getenv(var):
             paths.append((kind, Path(os.environ[var])))
     paths.extend(('codex', p) for p in sorted((profile/'.codex-profiles').glob('*/codex-home')))
-    return list(dict.fromkeys(Client(k, p.resolve()) for k, p in paths if p.is_dir()))
+    detected = list(dict.fromkeys(Client(k, p.resolve()) for k, p in paths if p.is_dir()))
+    gemini = profile/'.gemini'
+    if (gemini/'antigravity-cli').is_dir() or shutil.which('agy'):
+        detected.append(Client('agy', gemini))
+    return detected
 
 
 def confirm(prompt, default=False):
@@ -177,6 +186,8 @@ def checked(args, env):
 def init(args):
     path = config.settings_path()
     detected = clients()
+    if args.client and not any(c.kind == args.client for c in detected):
+        raise ValueError(f'未检测到 {args.client}，请先安装并启动该客户端。')
     for c in detected:
         print(f'{c.kind} {c.home}　会话目录：', ', '.join(map(str, c.sources())))
     if not detected:
@@ -207,7 +218,12 @@ def init(args):
     print(f'配置文件 {path}')
     errors = []
     for c in detected:
-        if args.no_mcp or c.kind == 'agy':
+        if args.no_mcp or (args.client and c.kind != args.client):
+            continue
+        if c.kind == 'agy' and not shutil.which('agy'):
+            if args.client == 'agy':
+                errors.append('找不到 agy 命令，请检查 PATH。')
+            print(f'{c.home} 仅作为日志来源，未找到 agy 命令。')
             continue
         try:
             name = c.registration()
@@ -219,7 +235,7 @@ def init(args):
             else:
                 continue
             if args.recall_rule or (not args.yes and confirm(f'为 {c.home} 启用历史工作查询？这会追加全局调用约定。')):
-                guide = c.home / ('AGENTS.md' if c.kind == 'codex' else 'CLAUDE.md')
+                guide = c.guide_path()
                 with snapshot_lock(c.home, True, 'harnesssearch-rule.lock'):
                     if not guide.exists() or CONVENTION not in guide.read_text('utf-8-sig'):
                         with guide.open('a', encoding='utf8') as stream:
@@ -235,8 +251,10 @@ def init(args):
                      '/TR', subprocess.list2cmdline([*entry(), 'maintain'])], os.environ.copy())
     settings = config.load_settings()
     if not args.no_build and selected:
-        print('预计全量构建耗时：少量文档通常为数秒至数分钟，大量 PDF 可能需数小时。')
-        if ((args.yes and not (settings.data/'index.sqlite3').exists()) or
+        print('首次建立文件索引可能耗时数秒至数分钟，大量 PDF 可能需数小时。')
+        if args.yes and args.roots:
+            print(json.dumps(build(settings, incremental=True), ensure_ascii=False))
+        elif ((args.yes and not (settings.data/'index.sqlite3').exists()) or
                 (not args.yes and confirm('现在全量构建文件索引？', not (settings.data/'index.sqlite3').exists()))):
             print(json.dumps(build(settings), ensure_ascii=False))
     if errors:
@@ -335,13 +353,19 @@ def doctor(args):
     for c in clients():
         counts = session_counts(c)
         try:
-            registered = bool(c.registration()) if c.kind != 'agy' else None
+            registered = bool(c.registration())
         except (OSError, ValueError) as error:
             registered = None
             problems.append(f'{c.home} 的 MCP 配置无法读取，请核对：{error}')
         if registered is False:
             problems.append(f'{c.home} 尚未注册 MCP，可运行 init。')
-        report['clients'].append(dict(client=c.kind, home=str(c.home), mcp=registered, **counts))
+        guide = c.guide_path()
+        try:
+            rule = guide.is_file() and CONVENTION in guide.read_text('utf-8-sig')
+        except (OSError, UnicodeError) as error:
+            rule = None
+            problems.append(f'无法核对 {guide} 中的调用约定：{error}')
+        report['clients'].append(dict(client=c.kind, home=str(c.home), mcp=registered, recall_rule=rule, **counts))
     if not report['clients']:
         problems.append('未检测到客户端，请核对 USERPROFILE、CODEX_HOME 与 CLAUDE_CONFIG_DIR。')
     for name in ('sessions.json', 'index.sqlite3'):
@@ -395,14 +419,13 @@ def uninstall(args):
     detected = clients()
     failures = []
     for c in detected:
-        if c.kind != 'agy':
-            try:
-                name = c.registration()
-                if name:
-                    checked(c.command(False, name), c.env())
-                    print(f'{c.home} 已注销 {name}。')
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                failures.append(f'{c.home}：{error}')
+        try:
+            name = c.registration()
+            if name:
+                checked(c.command(False, name), c.env())
+                print(f'{c.home} 已注销 {name}。')
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            failures.append(f'{c.home}：{error}')
     try:
         if task_status():
             checked(['schtasks', '/Delete', '/TN', TASK, '/F'], os.environ.copy())
