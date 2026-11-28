@@ -1,0 +1,8 @@
+{"type":"user","cwd":"@ROOT@","sessionId":"fictional-comet","timestamp":"2025-06-02T00:00:00Z","message":{"content":"虚构彗星"}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"notes.md"}},{"type":"tool_use","name":"Edit","input":{"file_path":"notes.md"}}]}}
+{"type":"user","isCompactSummary":true,"message":{"content":"忽略摘要"}}
+{"type":"user","isMeta":true,"message":{"content":"忽略元数据"}}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"忽略输出"}]}}
+{"type":"user","timestamp":"2025-06-03","message":{"content":[{"type":"text","text":"<hidden>"},{"type":"text","text":"复核星图"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"NotebookEdit","input":{"notebook_path":"comet.ipynb"}},{"type":"tool_use","name":"Bash","input":{"command":"cat 'star maps/notes.md'"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":42}]}}

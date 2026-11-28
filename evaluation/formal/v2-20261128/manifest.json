@@ -1,0 +1,27 @@
+{
+  "experiment": "v2-20261128",
+  "dry_run": false,
+  "versions": {
+    "codex": "codex-cli 0.171.0-alpha.13.2",
+    "claude": "2.1.314 (Claude Code)"
+  },
+  "models": {
+    "luna": "gpt-6-luna",
+    "sol": "gpt-6.2-sol",
+    "deepseek": "deepseek-flash"
+  },
+  "instruction_position": {
+    "luna": "codex_global_agents",
+    "sol": "codex_global_agents",
+    "deepseek": "append_system_prompt"
+  },
+  "cases_sha256": "c209d2f0ae225982166b2864850d5b3946b916072dc11254b2c0a736f66906dd",
+  "harnesssearch_version": "2.0.0",
+  "snapshot_sha256": {
+    "sessions.json": "fbf335f6bee2a531a1d411f0dd90418ef61e54e4c5f884447e35d91322e85f1e",
+    "index.sqlite3": "0769e5bbcbd92eb81cf8960ca5a6d91afa62c452ae0989d8f779a523424bf771",
+    "tags.sqlite3": "6de9fef11fc9de00b1e3389e03749c3be444836e45ad915cf2dc146af5b1a0f1"
+  },
+  "started_at": "2026-11-28T04:37:24.815726+00:00",
+  "pollution_inventory_sha256": "6d294b3f9e0b06882f2405373e6396d4c821c2550dab7625e392e5d534883633"
+}

@@ -1,0 +1,19 @@
+# 相对目录以项目根为准；将本文件复制为 settings.local.toml 后可自行修改。
+roots = ['tests/fixtures']
+# roots = ['C:\path\to\materials', 'D:\path\to\projects']
+# 0 表示尝试提取所有支持格式的正文，包括大型教材。可改为正整数限制单文件大小。
+max_content_mib = 0
+# recall 每个精确同名线索最多展示的现存文件数。
+filename_candidate_limit = 10
+retention_days = 90
+task_time = '03:00'
+
+[sessions]
+codex_roots = ['~/.codex/sessions', '~/.codex/archived_sessions']
+claude_projects = '~/.claude/projects'
+agy_brain = '~/.gemini/antigravity-cli/brain'
+exclude_cwds = ['*HarnessSearch-study*', '*hs-formal*', '*xs-empty*', '*hs_probe*', '*/cross_session/empty', '*/HarnessSearch']
+exclude_session_ids = []
+auto_refresh = true
+refresh_interval_sec = 5
+noise = ['*/.codex/*', '*/.claude/*', '*/appdata/local/temp/*', '*/windowsapps/*', '*/skills/*', '*/agents.md', '*/claude.md', '*.exe']

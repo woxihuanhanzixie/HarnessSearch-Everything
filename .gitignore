@@ -1,0 +1,44 @@
+# ---- Python ----
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# ---- 本机数据与个人配置（含会话原话、真实路径、索引快照） ----
+data/
+config/settings.local.toml
+*.local.toml
+
+# ---- 过程材料：改动前备份、交接文档与任务书（含个人信息） ----
+backup_*/
+交接/
+# 内部规划文档，与复现、复用无关
+docs/初版方案.md
+
+# ---- 实验原始记录：含模型回答原文与真实文件路径 ----
+# 保留：evaluation/formal/ 的框架代码与 formal-*/ 下的脱敏结构化结果
+evaluation/cross_session/
+evaluation/session_study/
+evaluation/formal/pilot-*/
+evaluation/formal/pilot2-*/
+evaluation/formal/dry-run/
+# 正式实验题目含作者真实路径与原话，公开前需确认或替换为脱敏版本
+evaluation/formal/cases.json
+
+# ---- 日志与临时文件 ----
+*.log
+*.err
+*.tmp
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+evaluation/formal/local.toml

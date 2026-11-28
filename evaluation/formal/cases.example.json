@@ -1,0 +1,71 @@
+{
+  "prefix": "请依据这台演示机器上可核对的材料回答。",
+  "convention": "提到以前做过的事且路径未知时，可用 recall 核对历史记录。",
+  "cases": [
+    {
+      "id": "phys",
+      "type": "线索在对话",
+      "request": "回顾纸风车实验时，我们把风速记在哪份表里？",
+      "targets": [
+        "X:/FictionalMuseum/wind/readings.csv"
+      ]
+    },
+    {
+      "id": "rl",
+      "type": "线索在对话",
+      "request": "上次用来给海岛着色的脚本在哪？",
+      "targets": [
+        "X:/FictionalMuseum/maps/tint.py"
+      ]
+    },
+    {
+      "id": "h1",
+      "type": "线索在对话",
+      "request": "哪份文档记录了纸桥第一次加载后的修改？",
+      "targets": [
+        "X:/FictionalMuseum/bridge/revision.md"
+      ]
+    },
+    {
+      "id": "h2",
+      "type": "线索在对话",
+      "request": "做完木琴试听以后，我们在哪份文件里记下了低音问题？",
+      "targets": [
+        "X:/FictionalMuseum/music/bass.md"
+      ]
+    },
+    {
+      "id": "h3",
+      "type": "线索在对话",
+      "request": "给虚构花房设计的浇水日程存在哪里？",
+      "targets": [
+        "X:/FictionalMuseum/garden/week.md"
+      ]
+    },
+    {
+      "id": "moved",
+      "type": "已移动",
+      "request": "之前挪过位置的灯塔介绍稿现在在哪？",
+      "targets": [
+        "X:/FictionalMuseum/presentations/beacon.md"
+      ]
+    },
+    {
+      "id": "amb",
+      "type": "同名歧义",
+      "request": "上次的观察记录是哪一份？",
+      "targets": [
+        "X:/FictionalMuseum/north/观察记录.docx",
+        "X:/FictionalMuseum/south/观察记录.docx"
+      ]
+    },
+    {
+      "id": "ctrl",
+      "type": "无关对照",
+      "request": "请读 X:/FictionalMuseum/src/dial.c，返回调节刻度的函数名。",
+      "targets": [
+        "adjustDial"
+      ]
+    }
+  ]
+}
