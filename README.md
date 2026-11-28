@@ -8,13 +8,24 @@
 
 启用全局调用约定后，Codex 会收到一条指令：用户提到以前做过的工作、又没给文件路径时，先调用 `recall` 核对出处。你只管描述问题。在这个例子里，助手用“重复下单”查到昨天的原话，再沿着那次会话的文件操作找到 `tests/test_checkout.py`。即使文件名里没有“重复下单”，也有日志出处可以核对。
 
-## 让你的 agent 安装
+## 快速开始：把仓库交给你的 agent
 
-在准备使用的 Windows 电脑上，把仓库链接和这句话发给你的编程助手即可：
+如果你的 Windows 电脑上已有 Python 3.11 或更高版本，并且已经在用 Codex、Claude Code 或 Antigravity CLI（`agy`），就可以让当前的 agent 完成安装。打开你想收录的项目，把下面整段发给它：
 
-> 帮我安装 https://github.com/woxihuanhanzixie/HarnessSearch-Everything ，接到我们现在用的客户端，把当前项目加入文件索引。以后我问“上次改的是哪个文件”时，请主动查历史会话。装好后帮我验证一下。
+```text
+请帮我安装 HarnessSearch：https://github.com/woxihuanhanzixie/HarnessSearch-Everything
+接入我们现在用的客户端，启用历史查询规则，把当前项目加入文件索引。
+装好后请检查工具和规则是否生效，并告诉我索引存在哪里。
+```
 
-**给执行安装的 agent**。先确认 Windows 上的 `python --version` 至少为 3.11，且目标客户端的命令能运行。以下以 agy 为例，从用户正在工作的项目目录执行。先记下项目位置，再下载工具，这样索引收录的就是用户的项目。
+**你不用手动设置环境变量、填写会话日志路径或编辑规则文件。** agent 会运行安装器，准备 Python 虚拟环境和依赖，注册 MCP，并为当前项目建立文件索引。第一次查询历史工作时，HarnessSearch 会自动为检测到的本机会话建立索引。如果还想收录别处的文件，直接告诉 agent 对应的目录即可。
+
+安装好后，重新打开客户端，就可以直接问“昨天说的重复下单，当时改的是哪个测试文件？”。启用的规则会提示 agent 遇到这类问题时先查历史会话。
+
+<details>
+<summary>供执行安装的 agent 阅读：命令、账户选择和验收方法</summary>
+
+先用 `python --version` 检查版本，并确认目标客户端的命令能运行。以下以 agy 为例，从用户当前的项目目录执行。
 
 ```powershell
 $projectRoot = (Get-Location).Path
@@ -28,7 +39,9 @@ git clone https://github.com/woxihuanhanzixie/HarnessSearch-Everything.git $inst
 - **索引环境。** 安装器创建虚拟环境、安装依赖、发现本地会话日志，并为 `-Roots` 指定的目录建立文件索引。首次会话查询默认自动建立会话快照，以上流程无需用户设置环境变量。首次安装省略 `-Roots` 时，文件索引默认收录用户目录下实际存在的 Documents、Desktop、Downloads。项目在其他位置时，让 agent 传入项目路径即可。
 - **验收。** 已下载工具时可直接复用安装目录。`doctor` 中目标客户端的 `mcp` 和 `recall_rule` 都应为 `true`，分别表示已注册工具、已写入调用约定。`data` 显示本机数据目录。重新打开客户端，用一句真实的历史问题核对是否调用了 `recall`、返回的原话是否来自那次工作。
 
-## 在 Windows 上下载安装
+</details>
+
+## 在 Windows 上手动下载安装
 
 准备 Python 3.11 或更高版本，在 PowerShell 里用 `python --version` 确认版本。如果要在对话窗口里调用工具，确认所用客户端的 `codex`、`claude` 或 `agy` 命令能运行。agy 需要支持 `agy mcp add` 的版本。
 
